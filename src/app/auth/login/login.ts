@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectorRef, ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { Auth } from '../../service/auth';
 import { form, FormField, required, email, submit } from '@angular/forms/signals';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,6 +12,7 @@ import { Cookie } from '../../service/cookie';
   imports: [FormField, CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   templateUrl: './login.html',
   styleUrl: './login.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Login {
 
@@ -35,7 +36,8 @@ export class Login {
         private formBuilder: FormBuilder,
         private router: Router,
         private storageService: Storage,
-        private cookieService: Cookie
+        private cookieService: Cookie,
+        private cdr: ChangeDetectorRef,
     ) { }
 
     ngOnInit() {
@@ -45,6 +47,7 @@ export class Login {
       event.preventDefault();
       this.submitted = true;
       this.message = null;
+      this.cdr.markForCheck()
       submit(this.loginForm, async () => {
         this.loading = true;
         this.authService.login(this.loginForm.email().value(), this.loginForm.password().value()).subscribe((res: any)=>{
@@ -53,9 +56,12 @@ export class Login {
           this.cookieService.set('accessToken', res.accessToken)
           this.cookieService.set('refreshToken', res.refreshToken)
           this.router.navigateByUrl('/account/profile');
+          this.loading = false;
+          this.cdr.markForCheck()
         }, (err)=>{
           this.message = err.error?.message ? err.error?.message : 'Something went wrong please try again';
           this.loading = false;
+          this.cdr.markForCheck()
           console.log(err);
         })
       });
